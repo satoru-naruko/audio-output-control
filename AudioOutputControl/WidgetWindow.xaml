@@ -135,11 +135,11 @@
             <!-- App list -->
             <ScrollViewer MaxHeight="380" VerticalScrollBarVisibility="Auto"
                           Margin="0,0,-6,0" Padding="0,0,6,0">
-                <ItemsControl ItemsSource="{Binding Apps}"
+                <ItemsControl ItemsSource="{Binding WidgetApps}"
                               ItemTemplate="{StaticResource WidgetAppRowTemplate}"/>
             </ScrollViewer>
-            <TextBlock Text="音声セッションを持つアプリがありません"
-                       Visibility="{Binding HasNoApps, Converter={StaticResource BoolToVis}}"
+            <TextBlock Text="表示できる音声アプリがありません"
+                       Visibility="{Binding HasNoWidgetApps, Converter={StaticResource BoolToVis}}"
                        Foreground="{StaticResource TextDimBrush}" FontSize="11"
                        TextAlignment="Center" Margin="0,8,0,4"/>
         </StackPanel>

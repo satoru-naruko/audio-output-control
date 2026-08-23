@@ -13,6 +13,7 @@ namespace AudioOutputControl
     public partial class WidgetWindow : Window
     {
         private readonly AppSession _session;
+        private bool _attachedToDesktop;
 
         public WidgetWindow(AppSession session)
         {
@@ -43,6 +44,30 @@ namespace AudioOutputControl
 
             HwndSource.FromHwnd(hwnd)?.AddHook(KeepAtBottomHook);
             SetWindowPos(hwnd, HwndBottom, 0, 0, 0, 0, SwpNosize | SwpNomove | SwpNoactivate);
+
+            if (_session.Settings.AttachToDesktop)
+            {
+                _attachedToDesktop = DesktopAttachment.Attach(hwnd);
+            }
+        }
+
+        /// <summary>Attach to / detach from the desktop layer (Win+D resistance).</summary>
+        public void ApplyDesktopAttach(bool attach)
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero || attach == _attachedToDesktop)
+            {
+                return;
+            }
+            if (attach)
+            {
+                _attachedToDesktop = DesktopAttachment.Attach(hwnd);
+            }
+            else
+            {
+                DesktopAttachment.Detach(hwnd);
+                _attachedToDesktop = false;
+            }
         }
 
         private void OnHeaderMouseDown(object sender, MouseButtonEventArgs e)
@@ -102,8 +127,26 @@ namespace AudioOutputControl
 
         public void SavePosition()
         {
-            _session.Settings.WidgetLeft = Left;
-            _session.Settings.WidgetTop = Top;
+            double left = Left;
+            double top = Top;
+
+            // While parented to WorkerW, Left/Top are parent-relative; persist the
+            // actual screen position so it round-trips through RestorePosition.
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd != IntPtr.Zero &&
+                DesktopAttachment.TryGetScreenPosition(hwnd, out int px, out int py))
+            {
+                var transform = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice;
+                if (transform.HasValue)
+                {
+                    var dip = transform.Value.Transform(new System.Windows.Point(px, py));
+                    left = dip.X;
+                    top = dip.Y;
+                }
+            }
+
+            _session.Settings.WidgetLeft = left;
+            _session.Settings.WidgetTop = top;
             _session.SaveSettings();
         }
 
@@ -126,7 +169,8 @@ namespace AudioOutputControl
 
         private IntPtr KeepAtBottomHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
-            if (msg == WmWindowPosChanging)
+            // Inside the WorkerW layer z-order no longer needs forcing.
+            if (msg == WmWindowPosChanging && !_attachedToDesktop)
             {
                 var pos = (WindowPos)Marshal.PtrToStructure(lParam, typeof(WindowPos));
                 pos.hwndInsertAfter = HwndBottom;

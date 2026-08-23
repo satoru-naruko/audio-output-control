@@ -12,12 +12,13 @@ namespace AudioOutputControl
     {
         private readonly DispatcherTimer _refreshTimer;
 
-        public MainViewModel ViewModel { get; } = new MainViewModel();
+        public MainViewModel ViewModel { get; }
         public Settings Settings { get; }
 
         public AppSession()
         {
             Settings = Settings.Load();
+            ViewModel = new MainViewModel(Settings);
 
             _refreshTimer = new DispatcherTimer
             {

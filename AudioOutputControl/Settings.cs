@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
@@ -17,6 +18,14 @@ namespace AudioOutputControl
 
         [DataMember]
         public bool WidgetVisible { get; set; }
+
+        /// <summary>Opt-in: re-parent the widget into the desktop layer so Win+D does not hide it.</summary>
+        [DataMember]
+        public bool AttachToDesktop { get; set; }
+
+        /// <summary>App keys (lower-case process name / "#system") pinned to the widget.</summary>
+        [DataMember(EmitDefaultValue = false)]
+        public List<string> PinnedApps { get; set; }
 
         private static string FilePath =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
