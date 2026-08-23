@@ -1,0 +1,92 @@
+# Audio Output Control
+
+Windowsでアプリケーション毎に **音声の出力先デバイス** と **音量** を制御するツールです。
+GUI(ダークテーマのモダンUI)と、StreamDeckなどから呼び出せるCLIの両方を備えています。
+
+- アプリ毎の出力先切替(Windows設定「アプリの音量とデバイスの設定」と同じ仕組み)
+- アプリ毎の音量・ミュート(音量ミキサーと同じ `ISimpleAudioVolume`)
+- 既定の出力デバイスの切替・マスター音量
+- 単一のexeがGUIとCLIを兼用(引数なし=GUI、引数あり=CLI)
+
+対応OS: Windows 10 1803 以降 / Windows 11(.NET Framework 4.8 — OS標準搭載)
+
+## ビルド
+
+Visual Studio 2022 で `AudioOutputControl.sln` を開いてビルドするか、コマンドラインで:
+
+```bash
+dotnet build AudioOutputControl.sln -c Release
+```
+
+出力: `AudioOutputControl\bin\Release\net48\AudioOutputControl.exe`
+(VS2026へ移行しても同じslnがそのまま開けます)
+
+## GUI
+
+`AudioOutputControl.exe` をそのまま起動します。
+
+- 上部カード: 既定の出力デバイスの切替とマスター音量
+- アプリカード: 音声セッションを持つアプリ毎に
+  - 出力先ドロップダウン(「既定のデバイス」= システム既定に追従)
+  - 音量スライダー / ミュートボタン
+- 2秒間隔で自動更新(手動更新ボタンあり)
+
+## CLI(StreamDeck連携)
+
+```text
+AudioOutputControl.exe list                         音声アプリ一覧(音量/ミュート/出力先)
+AudioOutputControl.exe devices                      出力デバイス一覧(* = 既定)
+AudioOutputControl.exe set-volume <app> <v>         v = 0-100、+n / -n で相対変更
+AudioOutputControl.exe mute|unmute|toggle-mute <app>
+AudioOutputControl.exe set-device <app> <device>    アプリの出力先を変更(デバイス名の部分一致)
+AudioOutputControl.exe set-device <app> default     アプリをシステム既定に戻す
+AudioOutputControl.exe cycle-device <app>           既定 → デバイス1 → デバイス2 → … と巡回
+AudioOutputControl.exe set-default-device <device>  システム既定の出力デバイスを変更
+AudioOutputControl.exe set-master-volume <v>        既定デバイスの音量(0-100 / +n / -n)
+```
+
+`<app>` はプロセス名の部分一致(大文字小文字無視)。例: `chrome`, `spotify`, `StreetFighter6`
+
+### StreamDeckでの設定
+
+1. StreamDeckアプリでボタンに **「システム」→「開く」** アクションを割り当てる
+2. 「アプリ/ファイル」に以下のように引数付きで指定:
+
+```text
+C:\Tools\audio-output-control\AudioOutputControl\bin\Release\net48\AudioOutputControl.exe toggle-mute chrome
+```
+
+ボタン例:
+
+| ボタン | 引数 |
+|---|---|
+| スト6をヘッドセットへ | `set-device StreetFighter6 INZONE` |
+| スト6をスピーカーへ | `set-device StreetFighter6 Realtek` |
+| Chromeの出力先を巡回 | `cycle-device chrome` |
+| Spotify音量+10 | `set-volume spotify +10` |
+| Discordミュート切替 | `toggle-mute discord` |
+| 既定デバイスをヘッドセットへ | `set-default-device INZONE` |
+
+exeはウィンドウを出さずに即実行・終了するため、StreamDeckからの連打にも向きます。
+
+## 注意事項・既知の制限
+
+- 出力先の切替には Windows の内部API(`AudioPolicyConfig`)を使用しています。
+  Windows設定 → システム → サウンド → 「音量ミキサー」に表示される割り当てと同じもので、
+  設定はWindows側に永続化されます(EarTrumpet等と同じ手法)。
+- 一部のアプリは再生ストリームを開き直すまで切替が反映されないことがあります
+  (その場合はアプリ内で再生を一時停止→再開)。
+- 排他モード(WASAPI exclusive)で再生中のアプリは対象外です。
+- 管理者権限で動作しているアプリを操作するには、本ツールも管理者で起動してください。
+- アプリ一覧には「音声セッションを持っている」アプリのみ表示されます。
+  一度も音を鳴らしていないアプリは表示されません。
+
+## 構成
+
+| パス | 内容 |
+|---|---|
+| `Audio/CoreAudioInterop.cs` | Core Audio (MMDevice / WASAPI) COM相互運用定義 |
+| `Audio/AudioPolicyConfigService.cs` | アプリ毎の出力先ルーティング(内部API) |
+| `Audio/AudioService.cs` | デバイス/セッション列挙、音量・ルーティング操作 |
+| `Cli/CommandLine.cs` | StreamDeck向けCLI |
+| `ViewModels.cs` / `MainWindow.xaml` | WPF UI(ダークテーマ) |
