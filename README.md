@@ -11,6 +11,35 @@ GUI(ダークテーマのモダンUI)と、StreamDeckなどから呼び出せる
 
 対応OS: Windows 10 1803 以降 / Windows 11(.NET Framework 4.8 — OS標準搭載)
 
+## インストール
+
+[Releases](https://github.com/satoru-naruko/audio-output-control/releases) から
+`AudioOutputControl-Setup-<version>.exe` をダウンロードして実行します。
+
+- **日本語 / English** の2言語対応(Windowsの表示言語に合わせて自動選択)
+- インストール先: 全ユーザー(Program Files、要管理者権限)または
+  現在のユーザーのみ(`%LocalAppData%\Programs`、管理者権限不要)を選択可能
+- スタートメニューに「Audio Output Control」と「Audio Output Control(ウィジェット)」を登録
+- オプション:
+  - デスクトップアイコンの作成
+  - **Windows サインイン時に自動起動(ウィジェットモード)** — 既定でON。
+    レジストリ `HKCU\...\Run` に登録され、アンインストール時に削除されます
+- 「設定 → アプリ → インストールされているアプリ」(アプリと機能)からアンインストール可能
+
+設定ファイル(`%APPDATA%\AudioOutputControl\settings.json`)はアンインストール後も残ります。
+不要な場合は手動で削除してください。
+
+### インストーラーのビルド
+
+無償の [Inno Setup 6](https://jrsoftware.org/isinfo.php)(`winget install JRSoftware.InnoSetup`)を使用します:
+
+```bash
+powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1
+```
+
+アプリのReleaseビルド → `installer\Output\AudioOutputControl-Setup-<version>.exe` の生成まで自動で行います。
+アプリアイコン(`AudioOutputControl\Assets\app.ico`)は `tools\generate-icon.ps1` で生成しています。
+
 ## ビルド
 
 Visual Studio 2022 で `AudioOutputControl.sln` を開いてビルドするか、コマンドラインで:
@@ -79,6 +108,11 @@ dotnet build AudioOutputControl.sln -c Release
   トレイメニューの「ウィジェットを表示」で再表示できます
 
 ### スタートアップ登録(ログイン時にウィジェットを自動表示)
+
+インストーラーを使った場合は、インストール時の
+「**Windows サインイン時に自動的に起動する(ウィジェット モード)**」オプションで登録できます(既定でON)。
+
+手動(ポータブル利用)の場合:
 
 1. `Win + R` → `shell:startup` でスタートアップフォルダを開く
 2. `AudioOutputControl.exe` のショートカットを作成し、
