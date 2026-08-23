@@ -7,13 +7,15 @@ using System.Windows.Interop;
 namespace AudioOutputControl
 {
     /// <summary>
-    /// Borderless desktop widget. Kept at the bottom of the z-order so it sits
-    /// just above the wallpaper (Rainmeter-style) and never covers other windows.
+    /// Borderless desktop widget. Either kept above all other windows (topmost,
+    /// the default) or glued to the bottom of the z-order just above the
+    /// wallpaper (Rainmeter-style), per <see cref="Settings.WidgetTopmost"/>.
     /// </summary>
     public partial class WidgetWindow : Window
     {
         private readonly AppSession _session;
         private bool _attachedToDesktop;
+        private bool _topmost;
 
         public WidgetWindow(AppSession session)
         {
@@ -43,11 +45,51 @@ namespace AudioOutputControl
             SetWindowLong(hwnd, GwlExstyle, exStyle | WsExToolwindow);
 
             HwndSource.FromHwnd(hwnd)?.AddHook(KeepAtBottomHook);
-            SetWindowPos(hwnd, HwndBottom, 0, 0, 0, 0, SwpNosize | SwpNomove | SwpNoactivate);
 
-            if (_session.Settings.AttachToDesktop)
+            _topmost = _session.Settings.WidgetTopmost;
+            if (_topmost)
             {
-                _attachedToDesktop = DesktopAttachment.Attach(hwnd);
+                Topmost = true;
+            }
+            else
+            {
+                SetWindowPos(hwnd, HwndBottom, 0, 0, 0, 0, SwpNosize | SwpNomove | SwpNoactivate);
+                if (_session.Settings.AttachToDesktop)
+                {
+                    _attachedToDesktop = DesktopAttachment.Attach(hwnd);
+                }
+            }
+        }
+
+        /// <summary>Switch between always-on-top and bottom-of-z-order modes.</summary>
+        public void ApplyTopmost(bool topmost)
+        {
+            _topmost = topmost;
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero)
+            {
+                return; // Not shown yet; OnSourceInitialized will apply the setting.
+            }
+            if (topmost)
+            {
+                if (_attachedToDesktop)
+                {
+                    DesktopAttachment.Detach(hwnd);
+                    _attachedToDesktop = false;
+                }
+                Topmost = true;
+            }
+            else
+            {
+                Topmost = false;
+                if (_session.Settings.AttachToDesktop)
+                {
+                    _attachedToDesktop = DesktopAttachment.Attach(hwnd);
+                }
+                else
+                {
+                    SetWindowPos(hwnd, HwndBottom, 0, 0, 0, 0, SwpNosize | SwpNomove | SwpNoactivate);
+                }
             }
         }
 
@@ -169,8 +211,9 @@ namespace AudioOutputControl
 
         private IntPtr KeepAtBottomHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
-            // Inside the WorkerW layer z-order no longer needs forcing.
-            if (msg == WmWindowPosChanging && !_attachedToDesktop)
+            // Only force bottom in plain widget mode: inside the WorkerW layer
+            // z-order no longer needs forcing, and topmost mode wants the opposite.
+            if (msg == WmWindowPosChanging && !_attachedToDesktop && !_topmost)
             {
                 var pos = (WindowPos)Marshal.PtrToStructure(lParam, typeof(WindowPos));
                 pos.hwndInsertAfter = HwndBottom;
