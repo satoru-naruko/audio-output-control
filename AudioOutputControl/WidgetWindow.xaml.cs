@@ -1,0 +1,156 @@
+using System;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Interop;
+
+namespace AudioOutputControl
+{
+    /// <summary>
+    /// Borderless desktop widget. Kept at the bottom of the z-order so it sits
+    /// just above the wallpaper (Rainmeter-style) and never covers other windows.
+    /// </summary>
+    public partial class WidgetWindow : Window
+    {
+        private readonly AppSession _session;
+
+        public WidgetWindow(AppSession session)
+        {
+            _session = session;
+            InitializeComponent();
+            DataContext = session.ViewModel;
+            RestorePosition();
+
+            // Closing the widget just hides it; the app keeps running in the tray.
+            Closing += (s, e) =>
+            {
+                if (!((App)Application.Current).IsExiting)
+                {
+                    e.Cancel = true;
+                    Hide();
+                }
+            };
+        }
+
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            var hwnd = new WindowInteropHelper(this).Handle;
+
+            // Tool window: hidden from Alt+Tab.
+            int exStyle = GetWindowLong(hwnd, GwlExstyle);
+            SetWindowLong(hwnd, GwlExstyle, exStyle | WsExToolwindow);
+
+            HwndSource.FromHwnd(hwnd)?.AddHook(KeepAtBottomHook);
+            SetWindowPos(hwnd, HwndBottom, 0, 0, 0, 0, SwpNosize | SwpNomove | SwpNoactivate);
+        }
+
+        private void OnHeaderMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton != MouseButton.Left)
+            {
+                return;
+            }
+            try
+            {
+                DragMove();
+            }
+            catch (InvalidOperationException)
+            {
+                // Button was released before DragMove could start.
+            }
+            SavePosition();
+        }
+
+        private void OnOpenMainClick(object sender, RoutedEventArgs e)
+        {
+            ((App)Application.Current).ShowMainWindow();
+        }
+
+        private void OnHideClick(object sender, RoutedEventArgs e)
+        {
+            ((App)Application.Current).HideWidget();
+        }
+
+        private void RestorePosition()
+        {
+            double? left = _session.Settings.WidgetLeft;
+            double? top = _session.Settings.WidgetTop;
+            if (left.HasValue && top.HasValue && IsOnScreen(left.Value, top.Value))
+            {
+                Left = left.Value;
+                Top = top.Value;
+            }
+            else
+            {
+                Rect work = SystemParameters.WorkArea;
+                Left = work.Right - Width - 16;
+                Top = work.Top + 16;
+            }
+        }
+
+        /// <summary>Reject saved positions that fell off the (possibly changed) monitor layout.</summary>
+        private static bool IsOnScreen(double left, double top)
+        {
+            double screenLeft = SystemParameters.VirtualScreenLeft;
+            double screenTop = SystemParameters.VirtualScreenTop;
+            return left >= screenLeft - 32 &&
+                   top >= screenTop - 32 &&
+                   left <= screenLeft + SystemParameters.VirtualScreenWidth - 48 &&
+                   top <= screenTop + SystemParameters.VirtualScreenHeight - 48;
+        }
+
+        public void SavePosition()
+        {
+            _session.Settings.WidgetLeft = Left;
+            _session.Settings.WidgetTop = Top;
+            _session.SaveSettings();
+        }
+
+        // ---- Keep the window glued to the bottom of the z-order ----
+
+        private const int WmWindowPosChanging = 0x0046;
+        private static readonly IntPtr HwndBottom = new IntPtr(1);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct WindowPos
+        {
+            public IntPtr hwnd;
+            public IntPtr hwndInsertAfter;
+            public int x;
+            public int y;
+            public int cx;
+            public int cy;
+            public uint flags;
+        }
+
+        private IntPtr KeepAtBottomHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == WmWindowPosChanging)
+            {
+                var pos = (WindowPos)Marshal.PtrToStructure(lParam, typeof(WindowPos));
+                pos.hwndInsertAfter = HwndBottom;
+                pos.flags &= ~SwpNozorder;
+                Marshal.StructureToPtr(pos, lParam, false);
+            }
+            return IntPtr.Zero;
+        }
+
+        private const int GwlExstyle = -20;
+        private const int WsExToolwindow = 0x0080;
+        private const uint SwpNosize = 0x0001;
+        private const uint SwpNomove = 0x0002;
+        private const uint SwpNozorder = 0x0004;
+        private const uint SwpNoactivate = 0x0010;
+
+        [DllImport("user32.dll")]
+        private static extern int GetWindowLong(IntPtr hwnd, int index);
+
+        [DllImport("user32.dll")]
+        private static extern int SetWindowLong(IntPtr hwnd, int index, int value);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter,
+            int x, int y, int cx, int cy, uint flags);
+    }
+}
