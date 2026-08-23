@@ -29,6 +29,7 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
                     <!-- App icon (with glyph fallback) -->
@@ -53,8 +54,13 @@
                                    TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
 
+                    <!-- Pin to widget -->
+                    <ToggleButton Grid.Row="0" Grid.Column="2" Style="{StaticResource PinToggle}"
+                                  IsChecked="{Binding IsPinned, Mode=TwoWay}" Margin="0,0,6,0"
+                                  VerticalAlignment="Center"/>
+
                     <!-- Output device -->
-                    <ComboBox Grid.Row="0" Grid.Column="2" Width="200"
+                    <ComboBox Grid.Row="0" Grid.Column="3" Width="200"
                               Style="{StaticResource ModernComboBox}"
                               ItemTemplate="{StaticResource DeviceOptionTemplate}"
                               ItemsSource="{Binding DataContext.RouteOptions, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -62,7 +68,7 @@
                               ToolTip="このアプリの出力先デバイス"/>
 
                     <!-- Volume -->
-                    <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,10,0,0">
+                    <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,10,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>

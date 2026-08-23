@@ -44,9 +44,22 @@ namespace AudioOutputControl
     public class MainViewModel : ViewModelBase
     {
         private readonly AudioService _service = new AudioService();
+        private readonly Settings _settings;
+        private readonly HashSet<string> _pinnedKeys;
         private bool _syncing;
 
+        public MainViewModel(Settings settings = null)
+        {
+            _settings = settings;
+            _pinnedKeys = new HashSet<string>(
+                settings?.PinnedApps ?? (IEnumerable<string>)new string[0],
+                StringComparer.OrdinalIgnoreCase);
+        }
+
         public ObservableCollection<AppRowViewModel> Apps { get; } = new ObservableCollection<AppRowViewModel>();
+
+        /// <summary>What the widget shows: pinned apps only, or everything while nothing is pinned.</summary>
+        public ObservableCollection<AppRowViewModel> WidgetApps { get; } = new ObservableCollection<AppRowViewModel>();
 
         /// <summary>Per-app dropdown options: [system default] + devices.</summary>
         public ObservableCollection<DeviceOption> RouteOptions { get; } = new ObservableCollection<DeviceOption>();
@@ -101,6 +114,13 @@ namespace AudioOutputControl
         {
             get => _hasNoApps;
             set => Set(ref _hasNoApps, value);
+        }
+
+        private bool _hasNoWidgetApps;
+        public bool HasNoWidgetApps
+        {
+            get => _hasNoWidgetApps;
+            set => Set(ref _hasNoWidgetApps, value);
         }
 
         public void ToggleMasterMute()
@@ -181,13 +201,68 @@ namespace AudioOutputControl
                     string.Equals(r.Key, app.Key, StringComparison.OrdinalIgnoreCase));
                 if (row == null)
                 {
-                    row = new AppRowViewModel(this, _service, app.Key);
+                    row = new AppRowViewModel(this, _service, app.Key,
+                        _pinnedKeys.Contains(app.Key));
                     Apps.Add(row);
                 }
                 row.SyncFrom(app, RouteOptions);
             }
 
             HasNoApps = Apps.Count == 0;
+            UpdateWidgetApps();
+        }
+
+        internal void OnPinChanged(string key, bool pinned)
+        {
+            if (pinned)
+            {
+                _pinnedKeys.Add(key);
+            }
+            else
+            {
+                _pinnedKeys.Remove(key);
+            }
+            if (_settings != null)
+            {
+                _settings.PinnedApps = _pinnedKeys.Count == 0
+                    ? null
+                    : _pinnedKeys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList();
+                _settings.Save();
+            }
+            UpdateWidgetApps();
+        }
+
+        /// <summary>
+        /// The filter switches on persisted pins (not on running rows), so the widget
+        /// stays pinned-only even while a pinned app happens to be closed.
+        /// </summary>
+        private void UpdateWidgetApps()
+        {
+            List<AppRowViewModel> desired = _pinnedKeys.Count > 0
+                ? Apps.Where(a => a.IsPinned).ToList()
+                : Apps.ToList();
+
+            for (int i = WidgetApps.Count - 1; i >= 0; i--)
+            {
+                if (!desired.Contains(WidgetApps[i]))
+                {
+                    WidgetApps.RemoveAt(i);
+                }
+            }
+            for (int i = 0; i < desired.Count; i++)
+            {
+                int existing = WidgetApps.IndexOf(desired[i]);
+                if (existing < 0)
+                {
+                    WidgetApps.Insert(Math.Min(i, WidgetApps.Count), desired[i]);
+                }
+                else if (existing != i)
+                {
+                    WidgetApps.Move(existing, i);
+                }
+            }
+
+            HasNoWidgetApps = WidgetApps.Count == 0;
         }
 
         internal bool IsSyncing => _syncing;
@@ -211,14 +286,29 @@ namespace AudioOutputControl
         private readonly AudioService _service;
         private AppAudio _app;
 
-        public AppRowViewModel(MainViewModel owner, AudioService service, string key)
+        public AppRowViewModel(MainViewModel owner, AudioService service, string key,
+            bool pinned = false)
         {
             _owner = owner;
             _service = service;
             Key = key;
+            _isPinned = pinned;
         }
 
         public string Key { get; }
+
+        private bool _isPinned;
+        public bool IsPinned
+        {
+            get => _isPinned;
+            set
+            {
+                if (Set(ref _isPinned, value))
+                {
+                    _owner.OnPinChanged(Key, value);
+                }
+            }
+        }
 
         private string _displayName;
         public string DisplayName
