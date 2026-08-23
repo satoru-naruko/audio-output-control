@@ -15,6 +15,7 @@ namespace AudioOutputControl
         private RegisteredWaitHandle _showSignalWait;
         private WinForms.NotifyIcon _trayIcon;
         private WinForms.ToolStripMenuItem _widgetMenuItem;
+        private WinForms.ToolStripMenuItem _attachMenuItem;
         private MainWindow _mainWindow;
         private WidgetWindow _widgetWindow;
 
@@ -120,6 +121,9 @@ namespace AudioOutputControl
             if (_widgetWindow == null)
             {
                 _widgetWindow = new WidgetWindow(Session);
+                // An Explorer restart destroys the WorkerW parent (and with it the
+                // widget) when attached to the desktop; allow re-creation from the tray.
+                _widgetWindow.Closed += (s, e) => _widgetWindow = null;
             }
             _widgetWindow.Show();
             Session.Settings.WidgetVisible = true;
@@ -170,6 +174,18 @@ namespace AudioOutputControl
                 }
             };
 
+            _attachMenuItem = new WinForms.ToolStripMenuItem("ウィジェットをデスクトップに固定(Win+D対応)")
+            {
+                ToolTipText = "壁紙レイヤーに貼り付けて「デスクトップの表示」でも隠れないようにします",
+            };
+            _attachMenuItem.Click += (s, e) =>
+            {
+                bool enable = !Session.Settings.AttachToDesktop;
+                Session.Settings.AttachToDesktop = enable;
+                Session.SaveSettings();
+                _widgetWindow?.ApplyDesktopAttach(enable);
+            };
+
             var minimizeItem = new WinForms.ToolStripMenuItem("最小化(トレイへ格納)");
             minimizeItem.Click += (s, e) => MinimizeToTray();
 
@@ -178,11 +194,15 @@ namespace AudioOutputControl
 
             menu.Items.Add(openItem);
             menu.Items.Add(_widgetMenuItem);
+            menu.Items.Add(_attachMenuItem);
             menu.Items.Add(new WinForms.ToolStripSeparator());
             menu.Items.Add(minimizeItem);
             menu.Items.Add(exitItem);
             menu.Opening += (s, e) =>
+            {
                 _widgetMenuItem.Checked = _widgetWindow != null && _widgetWindow.IsVisible;
+                _attachMenuItem.Checked = Session.Settings.AttachToDesktop;
+            };
 
             _trayIcon = new WinForms.NotifyIcon
             {
