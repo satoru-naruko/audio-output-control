@@ -15,6 +15,7 @@ namespace AudioOutputControl
         private RegisteredWaitHandle _showSignalWait;
         private WinForms.NotifyIcon _trayIcon;
         private WinForms.ToolStripMenuItem _widgetMenuItem;
+        private WinForms.ToolStripMenuItem _topmostMenuItem;
         private WinForms.ToolStripMenuItem _attachMenuItem;
         private MainWindow _mainWindow;
         private WidgetWindow _widgetWindow;
@@ -174,16 +175,42 @@ namespace AudioOutputControl
                 }
             };
 
+            _topmostMenuItem = new WinForms.ToolStripMenuItem("ウィジェットを最前面に表示")
+            {
+                ToolTipText = "ブラウザなど他のウィンドウの上に常に表示します(OFFで壁紙直上の最背面)",
+            };
+            _topmostMenuItem.Click += (s, e) =>
+            {
+                bool enable = !Session.Settings.WidgetTopmost;
+                Session.Settings.WidgetTopmost = enable;
+                if (enable)
+                {
+                    // Topmost and the desktop layer are mutually exclusive.
+                    Session.Settings.AttachToDesktop = false;
+                }
+                Session.SaveSettings();
+                _widgetWindow?.ApplyTopmost(enable);
+            };
+
             _attachMenuItem = new WinForms.ToolStripMenuItem("ウィジェットをデスクトップに固定(Win+D対応)")
             {
-                ToolTipText = "壁紙レイヤーに貼り付けて「デスクトップの表示」でも隠れないようにします",
+                ToolTipText = "壁紙レイヤーに貼り付けて「デスクトップの表示」でも隠れないようにします(最前面表示はOFFになります)",
             };
             _attachMenuItem.Click += (s, e) =>
             {
                 bool enable = !Session.Settings.AttachToDesktop;
                 Session.Settings.AttachToDesktop = enable;
+                if (enable && Session.Settings.WidgetTopmost)
+                {
+                    Session.Settings.WidgetTopmost = false;
+                    // Dropping out of topmost re-parents into the desktop layer too.
+                    _widgetWindow?.ApplyTopmost(false);
+                }
+                else
+                {
+                    _widgetWindow?.ApplyDesktopAttach(enable);
+                }
                 Session.SaveSettings();
-                _widgetWindow?.ApplyDesktopAttach(enable);
             };
 
             var minimizeItem = new WinForms.ToolStripMenuItem("最小化(トレイへ格納)");
@@ -194,6 +221,7 @@ namespace AudioOutputControl
 
             menu.Items.Add(openItem);
             menu.Items.Add(_widgetMenuItem);
+            menu.Items.Add(_topmostMenuItem);
             menu.Items.Add(_attachMenuItem);
             menu.Items.Add(new WinForms.ToolStripSeparator());
             menu.Items.Add(minimizeItem);
@@ -201,6 +229,7 @@ namespace AudioOutputControl
             menu.Opening += (s, e) =>
             {
                 _widgetMenuItem.Checked = _widgetWindow != null && _widgetWindow.IsVisible;
+                _topmostMenuItem.Checked = Session.Settings.WidgetTopmost;
                 _attachMenuItem.Checked = Session.Settings.AttachToDesktop;
             };
 
