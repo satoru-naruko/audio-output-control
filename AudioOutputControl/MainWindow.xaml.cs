@@ -2,48 +2,34 @@ using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
-using System.Windows.Threading;
 
 namespace AudioOutputControl
 {
     public partial class MainWindow : Window
     {
-        private readonly MainViewModel _viewModel = new MainViewModel();
-        private readonly DispatcherTimer _refreshTimer;
-
         public MainWindow()
         {
             InitializeComponent();
-            DataContext = _viewModel;
+
+            var app = (App)Application.Current;
+            DataContext = app.Session.ViewModel;
 
             SourceInitialized += (s, e) => EnableDarkTitleBar();
-            Loaded += (s, e) => _viewModel.Refresh();
 
-            _refreshTimer = new DispatcherTimer
+            // Closing the window keeps the app running in the tray.
+            Closing += (s, e) =>
             {
-                Interval = TimeSpan.FromSeconds(2),
-            };
-            _refreshTimer.Tick += (s, e) =>
-            {
-                // Skip while a dropdown is open or the user is dragging a slider,
-                // so the poll does not fight with active input.
-                if (IsUserInteracting())
+                if (!app.IsExiting)
                 {
-                    return;
+                    e.Cancel = true;
+                    Hide();
                 }
-                _viewModel.Refresh();
             };
-            _refreshTimer.Start();
-        }
-
-        private bool IsUserInteracting()
-        {
-            return System.Windows.Input.Mouse.Captured != null;
         }
 
         private void OnRefreshClick(object sender, RoutedEventArgs e)
         {
-            _viewModel.Refresh();
+            ((MainViewModel)DataContext).Refresh();
         }
 
         // ---- Dark title bar (Windows 10 1809+ / 11) ----
