@@ -22,6 +22,7 @@ final class WidgetPanelController: NSObject, NSWindowDelegate {
     /// Top-left corner the widget stays anchored to while its height changes.
     private var anchor: NSPoint?
     private var isAdjusting = false
+    private var fitScheduled = false
 
     init(controller: AudioController, onOpenMain: @escaping () -> Void) {
         self.controller = controller
@@ -103,9 +104,13 @@ final class WidgetPanelController: NSObject, NSWindowDelegate {
         }
 
         // Grow/shrink with the content (apps appearing/disappearing), keeping the top edge fixed.
+        // A refresh publishes several properties; coalesce them into one layout pass.
         subscription = controller.objectWillChange.sink { [weak self] _ in
-            DispatchQueue.main.async {
+            guard let self, !self.fitScheduled else { return }
+            self.fitScheduled = true
+            DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated {
+                    self?.fitScheduled = false
                     self?.fitToContent()
                 }
             }

@@ -51,9 +51,18 @@ final class AudioController: ObservableObject {
         settings = Settings.load()
     }
 
+    /// Max rows in the widget, which grows with its content and must stay on screen.
+    static let widgetRowLimit = 10
+
+    /// Pinned apps if any; otherwise apps that are playing or have a custom
+    /// setting. (The HAL lists every process that ever opened audio, which is
+    /// far more than Windows' sessions, so "all apps" would overflow the screen.)
     var widgetApps: [AudioApp] {
         let pinned = apps.filter(\.isPinned)
-        return pinned.isEmpty ? apps : pinned
+        let visible = pinned.isEmpty
+            ? apps.filter { $0.isPlaying || settings.appRules[$0.key] != nil }
+            : pinned
+        return Array(visible.prefix(Self.widgetRowLimit))
     }
 
     var hasRouteErrors: Bool { apps.contains { $0.routeError != nil } }
@@ -91,13 +100,12 @@ final class AudioController: ObservableObject {
     }
 
     private func refreshMaster() {
-        if let id = OutputDevices.defaultOutputID() {
-            masterVolume = OutputDevices.volume(id)
-            masterMuted = OutputDevices.isMuted(id) ?? false
-        } else {
-            masterVolume = nil
-            masterMuted = false
-        }
+        // Assign only on change: every @Published write re-renders all views.
+        let id = OutputDevices.defaultOutputID()
+        let volume = id.flatMap { OutputDevices.volume($0) }
+        let muted = id.flatMap { OutputDevices.isMuted($0) } ?? false
+        if volume != masterVolume { masterVolume = volume }
+        if muted != masterMuted { masterMuted = muted }
     }
 
     // MARK: - Per-app operations

@@ -88,8 +88,43 @@ final class ProcessTapRoute {
             },
             "Creating the audio callback")
         ioProcID = procID
+        disableSubDeviceInputs()
 
         try CoreAudioError.check(AudioDeviceStart(aggregateID, procID), "Starting the routing device")
+    }
+
+    /// The aggregate exposes the output device's own input streams too (e.g. a
+    /// headset mic). Only the tap stream (listed last) is needed; leaving the
+    /// others on would open the microphone (mic indicator / mic permission prompt).
+    private func disableSubDeviceInputs() {
+        guard let procID = ioProcID else { return }
+        let streamCount = AudioObject.getArray(aggregateID, kAudioDevicePropertyStreams,
+                                               scope: kAudioObjectPropertyScopeInput,
+                                               initial: AudioStreamID(0)).count
+        guard streamCount > 1,
+              let flagsOffset = MemoryLayout<AudioHardwareIOProcStreamUsage>.offset(of: \.mStreamIsOn) else { return }
+
+        let byteCount = flagsOffset + MemoryLayout<UInt32>.stride * streamCount
+        let raw = UnsafeMutableRawPointer.allocate(byteCount: byteCount,
+                                                   alignment: MemoryLayout<AudioHardwareIOProcStreamUsage>.alignment)
+        defer { raw.deallocate() }
+        raw.initializeMemory(as: UInt8.self, repeating: 0, count: byteCount)
+        let usage = raw.bindMemory(to: AudioHardwareIOProcStreamUsage.self, capacity: 1)
+        usage.pointee.mIOProc = unsafeBitCast(procID, to: UnsafeMutableRawPointer.self)
+        usage.pointee.mNumberStreams = UInt32(streamCount)
+
+        var address = AudioObject.address(kAudioDevicePropertyIOProcStreamUsage, kAudioObjectPropertyScopeInput)
+        var size = UInt32(byteCount)
+        guard AudioObjectGetPropertyData(aggregateID, &address, 0, nil, &size, raw) == noErr else { return }
+        let flags = (raw + flagsOffset).assumingMemoryBound(to: UInt32.self)
+        for index in 0..<(streamCount - 1) {
+            flags[index] = 0
+        }
+        flags[streamCount - 1] = 1
+        let status = AudioObjectSetPropertyData(aggregateID, &address, 0, nil, size, raw)
+        if status != noErr {
+            NSLog("AudioOutputControl: could not disable sub-device inputs (OSStatus \(status))")
+        }
     }
 
     private func teardown() {

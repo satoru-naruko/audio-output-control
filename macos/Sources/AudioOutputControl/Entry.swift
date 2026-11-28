@@ -30,7 +30,10 @@ enum Entry {
         case .widget: activation = "widget"
         case .background: activation = "none"
         }
-        if ControlChannel.send(["__activate", activation], timeout: 3) != nil {
+        if ControlChannel.isAppRunning {
+            // Even if the running copy is too busy to answer, never start a second
+            // instance: two apps would tap the same processes.
+            _ = ControlChannel.send(["__activate", activation], timeout: 3)
             exit(0)
         }
 

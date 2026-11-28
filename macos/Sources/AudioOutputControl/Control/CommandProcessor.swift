@@ -202,8 +202,14 @@ enum CLIClient {
             return emit(CommandProcessor.run(args, controller: nil))
         }
 
-        if let result = ControlChannel.send(args) {
-            return emit(result)
+        if ControlChannel.isAppRunning {
+            // Never relaunch + resend here: the app may already have executed the
+            // command (a relative "+10" would then be applied twice).
+            if let result = ControlChannel.send(args) {
+                return emit(result)
+            }
+            fputs("error: Audio Output Control is running but did not respond\n", stderr)
+            return 1
         }
 
         // App not running: device-level commands can be done right here.

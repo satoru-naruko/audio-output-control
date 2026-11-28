@@ -53,7 +53,14 @@ enum ControlChannel {
         return (try? JSONEncoder().encode(result)) ?? Data()
     }
 
-    /// Sends a command to the running app. nil if the app is not running.
+    /// True if a running app owns the control port (even if it is busy).
+    static var isAppRunning: Bool {
+        guard let remote = CFMessagePortCreateRemote(nil, portName as CFString) else { return false }
+        CFMessagePortInvalidate(remote)
+        return true
+    }
+
+    /// Sends a command to the running app. nil if the app is not running or did not answer.
     static func send(_ args: [String], timeout: CFTimeInterval = 15) -> CommandResult? {
         guard let remote = CFMessagePortCreateRemote(nil, portName as CFString),
               let payload = try? JSONEncoder().encode(args) else { return nil }
