@@ -1,0 +1,5 @@
+#!/bin/bash
+# Quit a running copy so the app bundle can be replaced (upgrade).
+/usr/bin/pkill -x AudioOutputControl 2>/dev/null || true
+sleep 1
+exit 0

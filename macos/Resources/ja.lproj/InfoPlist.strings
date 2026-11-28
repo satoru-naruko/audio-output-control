@@ -1,0 +1,3 @@
+/* Japanese Info.plist overrides */
+"CFBundleDisplayName" = "Audio Output Control";
+"NSAudioCaptureUsageDescription" = "アプリごとの出力先と音量を切り替えるために、他のアプリの音声を取り込んで再生し直します。";

@@ -1,0 +1,20 @@
+#!/bin/bash
+# $3 = target volume ("/" for the startup disk).
+TARGET="${3%/}"
+APP="$TARGET/Applications/AudioOutputControl.app"
+
+# Command-line entry point for Stream Deck plugins, scripts, Shortcuts...
+mkdir -p "$TARGET/usr/local/bin"
+cat > "$TARGET/usr/local/bin/audio-output-control" <<'EOF'
+#!/bin/sh
+exec "/Applications/AudioOutputControl.app/Contents/MacOS/AudioOutputControl" "$@"
+EOF
+chmod 755 "$TARGET/usr/local/bin/audio-output-control"
+
+# Start the app for the logged-in user (not for headless/remote installs).
+CONSOLE_USER="$(/usr/bin/stat -f%Su /dev/console)"
+if [ -z "$TARGET" ] && [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ] && [ "$CONSOLE_USER" != "loginwindow" ]; then
+    CONSOLE_UID="$(/usr/bin/id -u "$CONSOLE_USER")"
+    /bin/launchctl asuser "$CONSOLE_UID" /usr/bin/sudo -u "$CONSOLE_USER" /usr/bin/open -a "$APP" || true
+fi
+exit 0

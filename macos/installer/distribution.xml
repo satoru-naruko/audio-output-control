@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- productbuild distribution for the macOS installer (see scripts/build-pkg.sh).
+     Titles/descriptions are keys looked up in resources/<lang>.lproj/Localizable.strings. -->
+<installer-gui-script minSpecVersion="2">
+    <title>INSTALLER_TITLE</title>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <options customize="allow" require-scripts="false" rootVolumeOnly="true" hostArchitectures="x86_64"/>
+    <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+    <volume-check>
+        <allowed-os-versions>
+            <os-version min="14.4"/>
+        </allowed-os-versions>
+    </volume-check>
+
+    <choices-outline>
+        <line choice="app"/>
+        <line choice="login"/>
+    </choices-outline>
+
+    <choice id="app" title="CHOICE_APP_TITLE" description="CHOICE_APP_DESCRIPTION"
+            start_selected="true" start_enabled="false">
+        <pkg-ref id="@BUNDLE_ID@"/>
+    </choice>
+    <choice id="login" title="CHOICE_LOGIN_TITLE" description="CHOICE_LOGIN_DESCRIPTION"
+            start_selected="true">
+        <pkg-ref id="@BUNDLE_ID@.login"/>
+    </choice>
+
+    <pkg-ref id="@BUNDLE_ID@" version="@VERSION@" onConclusion="none">AudioOutputControl-app.pkg</pkg-ref>
+    <pkg-ref id="@BUNDLE_ID@.login" version="@VERSION@" onConclusion="none">AudioOutputControl-login.pkg</pkg-ref>
+</installer-gui-script>
