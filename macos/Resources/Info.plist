@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ja</string>
+	</array>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.satoru-naruko.AudioOutputControl</string>
+	<key>CFBundleName</key>
+	<string>AudioOutputControl</string>
+	<key>CFBundleDisplayName</key>
+	<string>Audio Output Control</string>
+	<key>CFBundleExecutable</key>
+	<string>AudioOutputControl</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>@VERSION@</string>
+	<key>CFBundleVersion</key>
+	<string>@VERSION@</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.4</string>
+	<key>LSArchitecturePriority</key>
+	<array>
+		<string>x86_64</string>
+	</array>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<!-- Menu bar app: no Dock icon unless the main window is open. -->
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<!-- Shown in the permission prompt for process taps (per-app routing / volume). -->
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Audio Output Control redirects other apps' audio to change their output device and volume.</string>
+	<!-- audiooutputcontrol://<command>/<args> for Stream Deck "Website" buttons etc. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>io.github.satoru-naruko.AudioOutputControl</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>audiooutputcontrol</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

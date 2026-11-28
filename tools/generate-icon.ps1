@@ -1,4 +1,5 @@
-# Generates AudioOutputControl/Assets/app.ico (multi-resolution speaker icon).
+# Generates AudioOutputControl/Assets/app.ico (multi-resolution speaker icon)
+# and macos/Resources/AppIcon.png (1024px master for the macOS .icns).
 # Requires Windows PowerShell (System.Drawing). Run from the repository root:
 #   powershell -ExecutionPolicy Bypass -File tools\generate-icon.ps1
 
@@ -131,6 +132,23 @@ public static class IconBuilder
         }
     }
 
+    // macOS icon master: the artwork drawn at `artSize` and centered on a
+    // transparent `canvas` (Apple's icon grid leaves a margin around the shape).
+    public static void WritePaddedPng(string path, int canvas, int artSize)
+    {
+        using (var art = Render(artSize))
+        using (var bmp = new Bitmap(canvas, canvas, PixelFormat.Format32bppArgb))
+        {
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.Clear(Color.Transparent);
+                int offset = (canvas - artSize) / 2;
+                g.DrawImageUnscaled(art, offset, offset);
+            }
+            bmp.Save(path, ImageFormat.Png);
+        }
+    }
+
     private static byte[] EncodePng(Bitmap bmp)
     {
         using (var ms = new MemoryStream())
@@ -170,3 +188,9 @@ Add-Type -TypeDefinition $source -ReferencedAssemblies System.Drawing
 
 [IconBuilder]::WriteIco($outPath, @(16, 24, 32, 48, 64, 256))
 Write-Host "Icon written to $outPath"
+
+$macPngPath = Join-Path $repoRoot 'macos\Resources\AppIcon.png'
+$macDir = Split-Path -Parent $macPngPath
+if (-not (Test-Path $macDir)) { New-Item -ItemType Directory -Force $macDir | Out-Null }
+[IconBuilder]::WritePaddedPng($macPngPath, 1024, 824)
+Write-Host "macOS icon master written to $macPngPath"

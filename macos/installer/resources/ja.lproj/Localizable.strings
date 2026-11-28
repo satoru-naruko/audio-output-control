@@ -1,0 +1,5 @@
+"INSTALLER_TITLE" = "Audio Output Control";
+"CHOICE_APP_TITLE" = "Audio Output Control";
+"CHOICE_APP_DESCRIPTION" = "アプリを /Applications に、audio-output-control コマンドを /usr/local/bin にインストールします。";
+"CHOICE_LOGIN_TITLE" = "ログイン時に自動的に起動する(ウィジェット モード)";
+"CHOICE_LOGIN_DESCRIPTION" = "ログイン時にデスクトップウィジェット付きで Audio Output Control を起動します。あとからメニューバーのアイコンで変更できます。";

@@ -4,3 +4,7 @@ obj/
 *.user
 *.suo
 installer/Output/
+macos/.build/
+macos/build/
+macos/installer/Output/
+macos/.swiftpm/

@@ -11,6 +11,8 @@ GUI(ダークテーマのモダンUI)と、StreamDeckなどから呼び出せる
 
 対応OS: Windows 10 1803 以降 / Windows 11(.NET Framework 4.8 — OS標準搭載)
 
+**macOS 版**(macOS 14.4 以降 / Intel Mac、.pkg インストーラー)もあります → [macos/README.md](macos/README.md)
+
 ## インストール
 
 [Releases](https://github.com/satoru-naruko/audio-output-control/releases) から
@@ -173,6 +175,18 @@ exeはウィンドウを出さずに即実行・終了するため、StreamDeck�
 - 管理者権限で動作しているアプリを操作するには、本ツールも管理者で起動してください。
 - アプリ一覧には「音声セッションを持っている」アプリのみ表示されます。
   一度も音を鳴らしていないアプリは表示されません。
+
+## macOS 版
+
+`macos/` 以下に Swift/SwiftUI で実装した macOS 版があります(Intel Mac / macOS 14.4 以降)。
+メニューバー常駐・デスクトップウィジェット・同じコマンド体系の CLI と URL スキーム(Stream Deck 連携)を備え、
+`.pkg` インストーラー(日英2言語、ログイン時自動起動オプション付き)でインストールします。
+
+```bash
+bash macos/scripts/build-pkg.sh   # Intel Mac 上で実行
+```
+
+詳細・Windows版との違い(Process Tap による実装、権限など)は [macos/README.md](macos/README.md) を参照してください。
 
 ## 構成
 

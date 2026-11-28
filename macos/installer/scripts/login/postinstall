@@ -1,0 +1,42 @@
+#!/bin/bash
+# Optional installer choice "Start at login (widget mode)": writes a per-user
+# LaunchAgent for the logged-in user. The app's menu bar toggle manages the same file.
+LABEL="io.github.satoru-naruko.AudioOutputControl"
+
+CONSOLE_USER="$(/usr/bin/stat -f%Su /dev/console)"
+if [ -z "$CONSOLE_USER" ] || [ "$CONSOLE_USER" = "root" ] || [ "$CONSOLE_USER" = "loginwindow" ]; then
+    exit 0
+fi
+USER_HOME="$(/usr/bin/dscl . -read "/Users/$CONSOLE_USER" NFSHomeDirectory | /usr/bin/awk '{print $2}')"
+USER_GROUP="$(/usr/bin/id -gn "$CONSOLE_USER")"
+[ -n "$USER_HOME" ] || exit 0
+
+AGENTS="$USER_HOME/Library/LaunchAgents"
+PLIST="$AGENTS/$LABEL.plist"
+mkdir -p "$AGENTS"
+chown "$CONSOLE_USER:$USER_GROUP" "$AGENTS"
+
+cat > "$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>$LABEL</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Applications/AudioOutputControl.app/Contents/MacOS/AudioOutputControl</string>
+		<string>--widget</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>LimitLoadToSessionType</key>
+	<string>Aqua</string>
+</dict>
+</plist>
+EOF
+chown "$CONSOLE_USER:$USER_GROUP" "$PLIST"
+chmod 644 "$PLIST"
+exit 0

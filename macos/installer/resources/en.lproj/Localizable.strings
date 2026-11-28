@@ -1,0 +1,5 @@
+"INSTALLER_TITLE" = "Audio Output Control";
+"CHOICE_APP_TITLE" = "Audio Output Control";
+"CHOICE_APP_DESCRIPTION" = "Installs the app into /Applications and the audio-output-control command into /usr/local/bin.";
+"CHOICE_LOGIN_TITLE" = "Start at login (widget mode)";
+"CHOICE_LOGIN_DESCRIPTION" = "Starts Audio Output Control with the desktop widget when you log in. Can be changed later from the menu bar icon.";
